@@ -95,3 +95,7 @@ set_tests_properties(watcher_log_flood PROPERTIES SKIP_RETURN_CODE 77)
 
 # Modbus/TCP server must not leak a socket fd per closed client (needs installed bennu-field-device)
 add_test(NAME modbus_fd_leak COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/modbus_fd_leak.py)
+
+# bennu-field-deviced must not treat a pidfile for a dead process as "already running" (needs root and installed binary; skips otherwise)
+add_test(NAME field_deviced_stale_pidfile COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/field_deviced_stale_pidfile.py)
+set_tests_properties(field_deviced_stale_pidfile PROPERTIES SKIP_RETURN_CODE 77)
