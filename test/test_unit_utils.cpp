@@ -11,9 +11,9 @@
 
 using bennu::distributed::chunkMessage;
 using bennu::distributed::Client;
+using bennu::distributed::join;
 using bennu::distributed::publishBodyLimit;
 using bennu::distributed::publishLinkMtu;
-using bennu::distributed::join;
 using bennu::distributed::split;
 
 static std::string tags(int n, bool trailingComma)

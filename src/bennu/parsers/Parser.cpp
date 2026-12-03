@@ -64,9 +64,9 @@ bool Parser::load( const std::string& filename )
 
     // The root is the first non-comment child: boost's read_xml keeps a comment before
     // <root> as a leading "<xmlcomment>" child, which must not be mistaken for the root.
-    auto root = std::find_if( parserTree.begin(), parserTree.end(),
-        []( const boost::property_tree::ptree::value_type& v ) { return v.first != "<xmlcomment>"; } );
-    if ( root == parserTree.end() )
+    auto root = std::find_if(parserTree.begin(), parserTree.end(),
+                             [](const boost::property_tree::ptree::value_type& v) { return v.first != "<xmlcomment>"; });
+    if (root == parserTree.end())
     {
         std::cerr << "ERROR: \"" << fullFilename << "\" has no root element!" << std::endl;
         return false;
