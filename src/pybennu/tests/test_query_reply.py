@@ -6,11 +6,15 @@ sys.modules.setdefault("pypower", MagicMock())
 sys.modules.setdefault("pypower.api", MagicMock())
 
 import pybennu.providers.power.solvers.python_power as pp  # noqa: E402
-from pybennu.executables.pybennu_test_ep_server import ElectricPowerService  # noqa: E402
+from pybennu.executables.pybennu_test_ep_server import (  # noqa: E402
+    ElectricPowerService,
+)
 from pybennu.providers.power.solvers.generic_python.generic_python import (  # noqa: E402
     GenericPython,
 )
-from pybennu.providers.power.solvers.pwds.power_world_dynamics import PowerWorldDynamics  # noqa: E402
+from pybennu.providers.power.solvers.pwds.power_world_dynamics import (  # noqa: E402
+    PowerWorldDynamics,
+)
 
 
 def ask_query(provider):
