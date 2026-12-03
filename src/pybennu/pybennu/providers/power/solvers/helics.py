@@ -4,13 +4,13 @@ Provides an interface between bennu field devices and a helics federation.
 """
 
 import threading
-from distutils.util import strtobool
 
 from loguru import logger
 
 from pybennu.distributed.provider import Provider
 from pybennu.log import enable_debug
 from pybennu.providers.utils.helics_helper import HelicsFederate
+from pybennu.utils import str_to_bool
 
 
 class Helics(Provider, HelicsFederate):
@@ -97,7 +97,7 @@ class Helics(Provider, HelicsFederate):
             for tag, value in self.state.items():
                 if self.get_type(tag) == "bool":
                     # Make sure any bool val is 'true'|'false'
-                    val = bool(strtobool(str(value)))
+                    val = str_to_bool(str(value))
                     val = str(val).lower()
                     msg.append(f"{tag}:{val}")
                 else:

@@ -1,4 +1,4 @@
-"""Stub the zmq/swig-backed modules so Provider and CLI executables can be imported without compiled extensions."""
+"""Stub the zmq-backed Server/Publisher/Subscriber so Provider and CLI executables import without sockets."""
 
 import sys
 import types
@@ -14,24 +14,6 @@ for name in ("pybennu.distributed.server", "pybennu.distributed.publisher"):
         {"__init__": lambda self, *a, **k: None, "publish": lambda self, m: None},
     )
     sys.modules[name] = mod
-
-if "pybennu.distributed.swig._Endpoint" not in sys.modules:
-    try:
-        import pybennu.distributed.swig._Endpoint  # noqa: F401
-    except Exception:
-        swig_mod = types.ModuleType("pybennu.distributed.swig._Endpoint")
-        swig_mod.new_Endpoint = lambda: "mock_endpoint"
-        swig_mod.Endpoint_str_set = lambda ep, s: None
-        swig_mod.Endpoint_str_get = lambda ep: (
-            str(ep) if ep != "mock_endpoint" else "tcp://127.0.0.1:5555"
-        )
-        swig_mod.Endpoint_hash = lambda ep: "mock_hash"
-        sys.modules["pybennu.distributed.swig._Endpoint"] = swig_mod
-        parent = sys.modules.get("pybennu.distributed.swig") or types.ModuleType(
-            "pybennu.distributed.swig"
-        )
-        parent._Endpoint = swig_mod
-        sys.modules["pybennu.distributed.swig"] = parent
 
 if "pybennu.distributed.subscriber" not in sys.modules:
     sub_mod = types.ModuleType("pybennu.distributed.subscriber")

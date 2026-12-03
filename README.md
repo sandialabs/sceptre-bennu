@@ -52,7 +52,7 @@ docker run -it sceptre-bennu:testing bennu-field-deviced --help
         libboost-thread-dev \
         libfreetype6-dev \
         libssl-dev \
-        libzmq5-dev
+        libzmq3-dev
     ```
 
 - Build and install bennu
@@ -77,9 +77,8 @@ docker run -it sceptre-bennu:testing bennu-field-deviced --help
     ```
 
   arm64 (aarch64) debs are not built or published by CI. The same build steps work
-  natively on an arm64 host and produce `bennu-<version>_arm64.deb`. The OpenDSS
-  power solver (`opendssdirect.py`) is not installed on aarch64 because it has no
-  wheels there. For arm64 phēnix images built with this deb, see the reference
+  natively on an arm64 host and produce `bennu-<version>_arm64.deb`. For arm64
+  phēnix images built with this deb, see the reference
   recipes in [phenix-waterway-range](https://github.com/adamsrnmsu/phenix-waterway-range/tree/main/images/recipes)
   (`bennu-arm64.env`).
 
@@ -135,8 +134,8 @@ The pybennu source is under `src/pybennu`.
 
     ```sh
     wget https://github.com/sandialabs/sceptre-bennu/releases/latest/download/helics_3.6.1-1_amd64.deb
-    wget https://github.com/sandialabs/sceptre-bennu/releases/latest/download/libzmq_4.3.4-1_amd64.deb
-    sudo apt install ./libzmq_4.3.4-1_amd64.deb
+    wget https://github.com/sandialabs/sceptre-bennu/releases/latest/download/libzmq_4.3.5-1_amd64.deb
+    sudo apt install ./libzmq_4.3.5-1_amd64.deb
     sudo apt install ./helics_3.6.1-1_amd64.deb
     ```
 

@@ -17,7 +17,7 @@ default_language_version.python = "3.12"
 default_install_hook_types = ["pre-commit", "commit-msg"]
 
 # Vendored and generated code, never linted.
-exclude = '(^src/deps/|^src/pybennu/deps/|/(protocol|cparse|pypmu|swig)/|/bennu-simulink-provider-helics/helics/|(^|/)doctest\.h$)'
+exclude = '(^src/deps/|^src/pybennu/deps/|/(protocol|cparse|pypmu)/|/bennu-simulink-provider-helics/helics/|(^|/)doctest\.h$)'
 
 # All hooks at the same priority level run *concurrently* (in parallel),
 # and hooks with a lower priority run before hooks with a higher priority.
