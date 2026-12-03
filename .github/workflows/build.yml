@@ -149,6 +149,56 @@ jobs:
             dpkg-deb --info "$deb"
           done
 
+  build-debs-ubuntu-2604:
+    # The debs above link 22.04's libraries (Boost 1.74), so 26.04 images need their own.
+    # No ubuntu-26.04 runner image yet, so build in a container. Each deb gets an
+    # _ubuntu26.04 suffix so a release carries it beside the 22.04 deb of the same name.
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: checkout the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - name: install build dependencies
+        run: |
+          apt-get update
+          apt-get install --no-install-recommends -y sudo ca-certificates build-essential cmake g++ gcc \
+          libasio-dev libboost-date-time-dev libboost-filesystem-dev libboost-program-options-dev \
+          libboost-python-dev libboost-system-dev libboost-thread-dev libfreetype6-dev libssl-dev libzmq3-dev \
+          zstd git wget file python3-dev python3-pip liblapack-dev libboost-dev ninja-build pipx
+      - name: build bennu deb
+        run: |
+          cmake -S . -B build
+          make -C build -j"$(nproc)"
+          make -C build package
+          cp build/*.deb bennu.deb
+      - name: build libzmq and helics debs
+        run: |
+          cd src/pybennu
+          make libzmq-deb helics-deb
+      - name: check the debs install
+        run: |
+          apt-get install -y ./bennu.deb ./src/pybennu/build/*.deb
+          bennu-field-device --help
+      - name: add the _ubuntu26.04 suffix
+        run: |
+          mkdir debs
+          for deb in bennu.deb src/pybennu/build/*.deb; do
+            name=$(basename "$deb" .deb)
+            cp "$deb" "debs/${name}_ubuntu26.04.deb"
+          done
+          ls -l debs
+      - name: upload deb packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ubuntu 26.04 debs
+          if-no-files-found: error
+          path: debs/*.deb
+
   build-pybennu-wheel:
     runs-on: ubuntu-24.04
     steps:
