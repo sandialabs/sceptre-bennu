@@ -23,6 +23,22 @@ check-command = @if ! command -v $(1) > /dev/null; then \
 		exit 1; \
 	fi
 
+# Package the current directory's `make install` as a deb: $(1) name, $(2) version,
+# $(3) homepage, $(4) description, $(5) deb path relative to this Makefile.
+# Not checkinstall: its installwatch breaks on Ubuntu 26.04's glibc (the install
+# cannot see the files it just wrote), and a DESTDIR install needs no root.
+define deb-from-destdir
+	rm -rf pkgroot
+	make install DESTDIR="$$PWD/pkgroot"
+	mkdir -p pkgroot/DEBIAN
+	printf '%s\n' "Package: $(1)" "Version: $(2)-1" "Architecture: $(DEB_ARCH)" \
+	  "Maintainer: $(PACKAGE_MAINTAINER)" "Depends: libc6" "Provides: $(1)" \
+	  "Section: libs" "Priority: optional" "Homepage: $(3)" "Description: $(4)" > pkgroot/DEBIAN/control
+	echo "activate-noawait ldconfig" > pkgroot/DEBIAN/triggers
+	dpkg-deb --root-owner-group --build pkgroot "$(CURDIR)/$(5)"
+	rm -rf pkgroot
+endef
+
 # Show help message
 help:
 	@echo "Available targets:"
@@ -125,18 +141,8 @@ build/zeromq-$(ZMQ_VERSION):
 libzmq-deb: build/libzmq_$(ZMQ_VERSION)-1_$(DEB_ARCH).deb
 build/libzmq_$(ZMQ_VERSION)-1_$(DEB_ARCH).deb: build/zeromq-$(ZMQ_VERSION)
 	# Libzmq source at https://github.com/zeromq/libzmq
-	# Create the Debian package using checkinstall
 	cd build/zeromq-$(ZMQ_VERSION)
-	echo "ZeroMQ is a high-performance asynchronous messaging library." >> ./description-pak
-	sudo checkinstall --pkgname=libzmq --pkgversion=$(ZMQ_VERSION) \
-	  --provides=libzmq --requires=libc6 \
-	  --install=no \
-	  --default \
-	  --pkglicense=MPL-2.0 \
-	  --maintainer="$(PACKAGE_MAINTAINER)" \
-	  --pkgsource=https://github.com/zeromq/libzmq
-	sudo mv libzmq_$(ZMQ_VERSION)-1_$(DEB_ARCH).deb ..
-	sudo touch ../libzmq_$(ZMQ_VERSION)-1_$(DEB_ARCH).deb
+	$(call deb-from-destdir,libzmq,$(ZMQ_VERSION),https://github.com/zeromq/libzmq,ZeroMQ is a high-performance asynchronous messaging library (with draft APIs).,$@)
 
 # Install the libzmq deb
 libzmq-install: build/libzmq-install
@@ -162,16 +168,7 @@ build/helics/build: build/libzmq-install
 helics-deb: build/helics_$(HELICS_VERSION)-1_$(DEB_ARCH).deb
 build/helics_$(HELICS_VERSION)-1_$(DEB_ARCH).deb: build/helics/build
 	cd build/helics/build
-	echo "HELICS binaries and libraries - Source: https://github.com/GMLC-TDC/HELICS/" >> ./description-pak
-	sudo checkinstall --pkgname=helics --pkgversion=$(HELICS_VERSION) \
-	  --provides=helics --requires=libc6 \
-	  --install=no \
-	  --default \
-	  --pkglicense=BSD-3-Clause \
-	  --maintainer="$(PACKAGE_MAINTAINER)" \
-	  --pkgsource=https://github.com/GMLC-TDC/HELICS/
-	sudo mv helics_$(HELICS_VERSION)-1_$(DEB_ARCH).deb ../..
-	sudo touch ../../helics_$(HELICS_VERSION)-1_$(DEB_ARCH).deb
+	$(call deb-from-destdir,helics,$(HELICS_VERSION),https://github.com/GMLC-TDC/HELICS/,HELICS binaries and libraries.,$@)
 
 # Install helics deb package
 helics-install: build/helics-install

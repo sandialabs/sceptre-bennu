@@ -76,6 +76,11 @@ docker run -it sceptre-bennu:testing bennu-field-deviced --help
     sudo apt install ./bennu.deb
     ```
 
+  The release debs without a suffix are built for Ubuntu 22.04. On Ubuntu 26.04,
+  use the debs with the `_ubuntu26.04` suffix from the same release instead
+  (`bennu_ubuntu26.04.deb`, `libzmq_4.3.5-1_amd64_ubuntu26.04.deb`,
+  `helics_3.6.1-1_amd64_ubuntu26.04.deb`).
+
   arm64 (aarch64) debs are not built or published by CI. The same build steps work
   natively on an arm64 host and produce `bennu-<version>_arm64.deb`. For arm64
   phēnix images built with this deb, see the reference
@@ -96,7 +101,7 @@ The pybennu source is under `src/pybennu`.
     ```sh
     sudo apt install build-essential cmake git wget python3-dev python3-pip \
         libfreetype6-dev liblapack-dev libboost-dev \
-        ninja-build pipx checkinstall
+        ninja-build pipx
     ```
 
 - Build and install libzmq and helics libraries
