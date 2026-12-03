@@ -9,7 +9,7 @@ DIST_DIR = $(CURDIR)/dist
 PACKAGE_MAINTAINER = Sandia National Laboratories <emulytics@sandia.gov>
 NPROCS := $(shell nproc)
 DEB_ARCH := $(shell dpkg --print-architecture)
-ZMQ_VERSION ?= 4.3.4
+ZMQ_VERSION ?= 4.3.5
 ZMQ_PREFIX ?= /usr/local
 HELICS_VERSION ?= 3.6.1
 
@@ -82,7 +82,7 @@ format:
 # Install package in editable mode (builds pyzmq/helics from source; needs libzmq/helics debs)
 install:
 	$(call check-command,pip)
-	PIP_BREAK_SYSTEM_PACKAGES=1 pip install -e "."
+	PIP_BREAK_SYSTEM_PACKAGES=1 CMAKE_POLICY_VERSION_MINIMUM=3.5 pip install -e "."
 
 # Install only the dev tools (the full ".[dev]" extra would also build pyzmq/helics from git)
 install-dev:
@@ -196,7 +196,7 @@ sdist:
 # Build and install libzmq and helics debs first so wheels
 # are built against the proper libraries
 wheelhouse:
-	$(PIP) wheel --wheel-dir=dist/pybennu/ .
+	CMAKE_POLICY_VERSION_MINIMUM=3.5 $(PIP) wheel --wheel-dir=dist/pybennu/ .
 	tar -C dist/ -cvzf dist/pybennu-wheelhouse.tar.gz pybennu/
 	rm -rf dist/pybennu/
 

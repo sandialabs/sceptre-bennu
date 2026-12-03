@@ -2,9 +2,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-# conftest.py stubs the swig module when the compiled extension can't be imported;
-# either way (real or stub), the fixture below patches client.E so these tests
-# don't depend on which one is loaded.
 from pybennu.distributed.client import Client
 
 

@@ -225,7 +225,6 @@ from datetime import datetime
 from timeit import default_timer as timer
 
 import opendssdirect as dss
-import opendssdirect.utils as dss_utils
 from loguru import logger
 
 import pybennu.providers.power.solvers.opendss.data as models
@@ -250,6 +249,12 @@ class OpenDSS(Provider):
             self.__debug = True
 
         logger.info(f"Using OpenDSS version {dss.Basic.Version()}")
+
+        # Keep the process working directory where it is. By default OpenDSS chdirs the whole
+        # process into each compiled or saved circuit's directory; clear_circuit then deletes
+        # those temp dirs, and the next compile reads the deleted cwd and crashes in DSS C-API.
+        # Relative Redirect paths still resolve against the circuit file's directory.
+        dss.Basic.AllowChangeDir(False)
 
         # Detect if a single config file was provided (assumes the .dss
         # or .DSS extension). If not, assume an archive was provided
@@ -390,7 +395,7 @@ class OpenDSS(Provider):
                     name = gen.name.replace("generator_", "")
 
                     # set the current generator as the active element
-                    dss.Circuit.SetActiveElement(name)
+                    dss.Generators.Name(name)
 
                     if gen.active:
                         # enable generator element of active circuit
@@ -468,7 +473,7 @@ class OpenDSS(Provider):
                     name = transformer.name.replace("transformer_", "")
 
                     # set the current transformer as the active element
-                    dss.Circuit.SetActiveElement(name)
+                    dss.Transformers.Name(name)
 
                     if transformer.active:
                         # enable line element of active circuit
@@ -1275,7 +1280,7 @@ class OpenDSS(Provider):
 
         for name in dss.Generators.AllNames():
             # set the current generator as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.Generators.Name(name)
 
             gen = models.GeneratorData(
                 name=f"generator_{name}",
@@ -1318,7 +1323,7 @@ class OpenDSS(Provider):
 
         for name in dss.Capacitors.AllNames():
             # set the current capacitor as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.Capacitors.Name(name)
 
             shunt = models.ShuntData(
                 name=f"shunt_{name}",
@@ -1340,7 +1345,7 @@ class OpenDSS(Provider):
 
         for name in dss.Lines.AllNames():
             # set the current line as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.Lines.Name(name)
 
             branch = models.BranchData(
                 name=f"branch_{name}",
@@ -1367,7 +1372,7 @@ class OpenDSS(Provider):
 
         for name in dss.Transformers.AllNames():
             # set the current transformer as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.Transformers.Name(name)
 
             transformer = models.TransformerData(
                 name=f"transformer_{name}",
@@ -1434,7 +1439,7 @@ class OpenDSS(Provider):
             dss.Circuit.SetActiveClass("pvsystem")
 
             # set the current inverter as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.PVsystems.Name(name)
 
             inverter = models.InverterData(
                 name=f"inverter_{name}",
@@ -1458,51 +1463,22 @@ class OpenDSS(Provider):
                 # to see if it's associated with the current inverter
                 if name in dss.Properties.Value("1").lower():
                     inverter.controller_name = controller
-                    # if controller mode is 'VOLTVAR', then volt/var is enabled
-                    inverter.volt_var_enable = dss.Properties.Value("2") == "VOLTVAR"
-                    inverter.volt_var_curve_name = dss.Properties.Value("4").lower()
-                    # '23' is the properties index for VV_RefReactivePower
-                    # if VV_RefReactivePower = 'VARMAX_WATTS, then value = 2
-                    # if VV_RefReactivePower = 'VARAVAL_WATTS, then value = 3
-                    # if VV_RefReactivePower = 'VARMAX_VARS, don't care
+                    # properties are read by name: opendssdirect.py 0.9 reports Mode
+                    # in mixed case ('Voltvar'), so compare case-insensitively
+                    mode = dss.Properties.Value("Mode").upper()
+                    inverter.volt_var_enable = mode == "VOLTVAR"
+                    inverter.volt_var_curve_name = dss.Properties.Value(
+                        "vvc_curve1"
+                    ).lower()
+                    # RefReactivePower (VV_RefReactivePower before OpenDSS 9.x)
+                    # if VARMAX (formerly VARMAX_WATTS), then value = 2
+                    # if VARAVAL (formerly VARAVAL_WATTS), then value = 3
                     # this is to support Sunspec 126.DeptRef standard
-                    if dss.Properties.Value("23") == "VARMAX_WATTS":
+                    ref = dss.Properties.Value("RefReactivePower")
+                    if ref == "VARMAX":
                         inverter.volt_var_reference = 2
-                    elif dss.Properties.Value("23") == "VARAVAL_WATTS":
+                    elif ref == "VARAVAL":
                         inverter.volt_var_reference = 3
-
-                    # the dss_utils.Iterator returns a handle to the function
-                    # that is specified by name on the given module. this
-                    # function handle can then be called to get the actual value
-                    # for the named function. for example, the variable `name`
-                    # below is a handle to the `dss.XYCurves.Name()` function.
-                    # the iterator takes care of calling `dss.XYCurves.First()`
-                    # and `dss.XYCurves.Next()` on each iteration of the for-
-                    # loop, so calling `name()` returns the name of the currently
-                    # active generator being iterated over. one caveat with the
-                    # iterator utility is that it only loops over ENABLED
-                    # elements. because of this, we're using the
-                    # 'dss.Circuit.SetActiveClass()' and
-                    # 'dss.Circuit.SetActiveElement()' methods.
-
-                    for xy_name in dss_utils.Iterator(dss.XYCurves, "Name"):
-                        # check for the volt/var curve name
-                        # associated with this inverter
-                        if xy_name() == inverter.volt_var_curve_name:
-                            volt_points = dss.XYCurves.XArray()
-                            inverter.curve_volt_pt_1 = volt_points[0]
-                            inverter.curve_volt_pt_2 = volt_points[1]
-                            inverter.curve_volt_pt_3 = volt_points[2]
-                            inverter.curve_volt_pt_4 = volt_points[3]
-                            inverter.curve_volt_pt_5 = volt_points[4]
-                            inverter.curve_volt_pt_6 = volt_points[5]
-                            var_points = dss.XYCurves.YArray()
-                            inverter.curve_var_pt_1 = var_points[0]
-                            inverter.curve_var_pt_2 = var_points[1]
-                            inverter.curve_var_pt_3 = var_points[2]
-                            inverter.curve_var_pt_4 = var_points[3]
-                            inverter.curve_var_pt_5 = var_points[4]
-                            inverter.curve_var_pt_6 = var_points[5]
 
             if self.__debug:
                 logger.debug(inverter)
@@ -1565,7 +1541,7 @@ class OpenDSS(Provider):
 
             for name in dss.Generators.AllNames():
                 # set the current generator as the active element
-                dss.Circuit.SetActiveElement(name)
+                dss.Generators.Name(name)
 
                 gen = self.elements[f"generator_{name}"]
 
@@ -1811,7 +1787,7 @@ class OpenDSS(Provider):
 
             for name in dss.Transformers.AllNames():
                 # set the current transformer as the active element
-                dss.Circuit.SetActiveElement(name)
+                dss.Transformers.Name(name)
 
                 transformer = self.elements[f"transformer_{name}"]
 
@@ -1964,10 +1940,10 @@ class OpenDSS(Provider):
                 # selecting the XYCurve associated with the
                 # current inverter other than looping through
                 # all of them and matching on the name
-                for xy_name in dss_utils.Iterator(dss.XYCurves, "Name"):
+                for _ in dss.XYCurves:
                     # check for the volt/var curve name
                     # associated with this inverter
-                    if xy_name() == inverter.volt_var_curve_name:
+                    if dss.XYCurves.Name() == inverter.volt_var_curve_name:
                         volt_points = dss.XYCurves.XArray()
                         inverter.curve_volt_pt_1 = volt_points[0]
                         inverter.curve_volt_pt_2 = volt_points[1]
@@ -2045,28 +2021,20 @@ class OpenDSS(Provider):
     def __run_command(self, text):
         """Run a command using the text interface of OpenDSS."""
 
-        res = dss_utils.run_command(text)
-        if res:
-            # Could be done better
-            if not res.startswith("Circuit saved in directory"):
-                raise PowerSolverError(res)
-
-        # the run_command function doesn't always return errors encountered.
-        res = dss.Error.Description()
-        if res:
-            # Could be done better
-            if not res.startswith("Circuit saved in directory"):
-                raise PowerSolverError(res)
+        try:
+            dss.Text.Command(text)
+        except dss.DSSException as err:
+            raise PowerSolverError(str(err)) from err
 
     def __compile_circuit(self, filename=None):
         if not filename:
             if not self.clear_circuit:
                 return
 
-            filename = self.temp_dir.name + "/Master.DSS"
+            filename = self.temp_dir.name + "/Master.dss"
 
             if not os.path.isfile(filename):
-                raise RuntimeError("temp directory does not contain Master.DSS file")
+                raise RuntimeError("temp directory does not contain Master.dss file")
 
         start = timer()
 
@@ -2085,12 +2053,8 @@ class OpenDSS(Provider):
         # Save circuit to a temp directory
         self.temp_dir = tempfile.TemporaryDirectory()
         logger.debug(f"Saving circuit to {self.temp_dir.name}")
+        # opendssdirect.py >= 0.9 saves Master.dss and BusVoltageBases.dss in lower case
         self.__run_command(f"Save Circuit Dir={self.temp_dir.name}")
-
-        # Rename BusVoltageBases.DSS to .dss since Linux is case sensitive and
-        # the Master.DSS file references .dss.
-        base_name = self.temp_dir.name + "/BusVoltageBases"
-        os.rename(base_name + ".DSS", base_name + ".dss")
 
         logger.debug("Clearing circuit")
         dss.Basic.ClearAll()
@@ -2213,7 +2177,7 @@ class OpenDSS(Provider):
                     )
                     element_phases = list(range(1, len(bus2_phases) + 1))
 
-            for phase in dss.CktElement.NodeOrder():
+            for phase in element_phases:
                 if phase == 0:
                     phases["pn"] = True
                 else:
@@ -2267,7 +2231,7 @@ class OpenDSS(Provider):
 
         for name in dss.Transformers.AllNames():
             # set the current transformer as the active element
-            dss.Circuit.SetActiveElement(name)
+            dss.Transformers.Name(name)
 
             transformer = self.elements[f"transformer_{name}"]
             assert transformer

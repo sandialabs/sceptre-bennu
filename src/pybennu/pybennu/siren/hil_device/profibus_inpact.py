@@ -1,21 +1,17 @@
 import json
 import struct
-from os.path import isfile, join
+from os.path import dirname, isfile, join
 
-import pkg_resources as pkg
 from bitarray import bitarray
 from sysv_ipc import SharedMemory as smem
 
-from pybennu.siren.hitl_device.hitl_device import HITL_Device
+from pybennu.siren.hil_device.hil_device import HIL_Device
 
 
-class ProfibusInpact(HITL_Device):
+class ProfibusInpact(HIL_Device):
     def __init__(self, device_config):
         if not isfile(device_config):
-            device_config = pkg.resource_filename(
-                "pybennu",
-                join("siren", "hitl_device", "configs", "profibus_inpact.json"),
-            )
+            device_config = join(dirname(__file__), "configs", "profibus_inpact.json")
         with open(device_config) as file_:
             conf = json.load(file_)
         self.label_map = conf["label_map"]
@@ -97,4 +93,4 @@ class ProfibusInpact(HITL_Device):
         pass
 
 
-HITL_Device.register(ProfibusInpact)
+HIL_Device.register(ProfibusInpact)

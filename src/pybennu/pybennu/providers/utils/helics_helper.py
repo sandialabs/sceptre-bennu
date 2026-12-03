@@ -4,11 +4,12 @@ import json
 import re
 import signal
 import sys
-from distutils.util import strtobool
 
 import helics as h
 from loguru import logger
 from py_expression_eval import Parser
+
+from pybennu.utils import str_to_bool
 
 
 def evaluate_logic(parser, exp, tags, lookup):
@@ -215,7 +216,7 @@ class HelicsFederate:
     def _tag(self, tag, val):
         if self.get_type(tag) == "bool":
             # Make sure any val is 'true'|'false'
-            val = bool(strtobool(str(val)))
+            val = str_to_bool(str(val))
             val = str(val).lower()
         else:
             val = float(val)
