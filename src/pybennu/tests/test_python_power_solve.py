@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 sys.modules.setdefault("pypower", MagicMock())
 sys.modules.setdefault("pypower.api", MagicMock())
+sys.modules.setdefault("pypower.idx_brch", MagicMock())
 
 import pybennu.providers.power.solvers.python_power as pp  # noqa: E402
 

@@ -7,6 +7,7 @@ providers require.
 """
 
 import copy
+import math
 import random
 import sys
 import threading
@@ -14,8 +15,19 @@ import time
 
 from loguru import logger
 from pypower.api import loadcase, ppoption, runpf
+from pypower.idx_brch import PF, PT, QF, QT
 
 from pybennu.distributed.provider import Provider
+
+# Branch fields filled from the power flow results. They are read-only.
+BRANCH_FLOW_FIELDS = (
+    "current_from",
+    "current",
+    "source_mw",
+    "source_mvar",
+    "target_mw",
+    "target_mvar",
+)
 
 
 class PyPower(Provider):
@@ -182,7 +194,22 @@ class PyPower(Provider):
             branch_turns_ratio = data[8]
             branch_phase_angle = data[9]
 
-            # 'current', 'source_mw', 'target_mw' not found in case file format
+            # Power flow results (PF, QF, PT, QT) exist only in the case that runpf
+            # returns. Before the first solve they are 0, as for a failed first solve.
+            flows = dict.fromkeys(BRANCH_FLOW_FIELDS, 0.0)
+            if branch_active and len(data) > QT:
+                flows["source_mw"], flows["source_mvar"] = data[PF], data[QF]
+                flows["target_mw"], flows["target_mvar"] = data[PT], data[QT]
+                # PowerWorld semantics: amps = |S| / (sqrt(3) * V) at that end,
+                # S in MVA, V in kV (bus Vm in pu times the bus base kV).
+                for field, end, mw, mvar in (
+                    ("current_from", branch_source, data[PF], data[QF]),
+                    ("current", branch_target, data[PT], data[QT]),
+                ):
+                    bus = self.system["bus"][self.busidx[f"bus-{end}"]]
+                    kv = bus[7] * bus[9]
+                    if kv > 0:
+                        flows[field] = 1000 * math.hypot(mw, mvar) / (math.sqrt(3) * kv)
 
             self.branchidx[branch_name] = idx
             self.elements["branch"][branch_name] = {}
@@ -195,6 +222,7 @@ class PyPower(Provider):
             self.elements["branch"][branch_name]["turns_ratio"] = branch_turns_ratio
             self.elements["branch"][branch_name]["phase_angle"] = branch_phase_angle
             self.elements["branch"][branch_name]["active"] = branch_active
+            self.elements["branch"][branch_name].update(flows)
 
     def _dict_to_pcf(self):
         """Make updates to the local pypower case format dictionary based on the local internal dictionary, elements.
@@ -318,6 +346,9 @@ class PyPower(Provider):
                 devtype, _ = element.split("-", 1)
                 devtype = "gen" if "gen" in devtype else devtype
 
+                if devtype == "branch" and field in BRANCH_FLOW_FIELDS:
+                    return f"ERR={field} is not writable for {element}"
+
                 if value in ["true", "false"]:
                     if field in ["slack", "active"]:
                         val = True if value == "true" else False
@@ -401,6 +432,10 @@ class PyPower(Provider):
                     temp_elem["gen"][dev_name][field] = self._add_noise(
                         temp_elem["gen"][dev_name][field]
                     )
+        for dev_name, fields in temp_elem["branch"].items():
+            if fields["active"]:
+                for field in BRANCH_FLOW_FIELDS:
+                    fields[field] = self._add_noise(fields[field])
         msg = ""
         for dev_type in temp_elem:
             for dev_name, fields in temp_elem[dev_type].items():
