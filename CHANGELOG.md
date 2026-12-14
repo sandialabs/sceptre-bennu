@@ -1,3 +1,35 @@
+# [2026.12.14](https://github.com/sandialabs/sceptre-bennu/compare/v2026.12.03...v2026.12.14) - 2026-12-14
+
+### 🐛 Bug Fixes
+
+- _(field-deviced)_ treat a pidfile whose process is gone as stale [_(c24b37c)_](https://github.com/sandialabs/sceptre-bennu/commit/c24b37cd4c2e1e43871aa6dc4b06120e99c7fdc4) ([PR 92](https://github.com/sandialabs/sceptre-bennu/pull/92))
+
+- _(comms)_ read CommandInterface and Provider requests by size, not up to a NUL [_(3a9d2e9)_](https://github.com/sandialabs/sceptre-bennu/commit/3a9d2e9b3a62ab662a991231d3c33ae1d97759d4) ([PR 92](https://github.com/sandialabs/sceptre-bennu/pull/92))
+
+- _(comms)_ reply ERR to a non-numeric CommandInterface WRITE instead of aborting [_(3468328)_](https://github.com/sandialabs/sceptre-bennu/commit/34683289e222df282416a99c2f8c6f7f9e16d6e0) ([PR 92](https://github.com/sandialabs/sceptre-bennu/pull/92))
+
+- _(distributed)_ last value wins and malformed points reject a provider WRITE [_(b47c405)_](https://github.com/sandialabs/sceptre-bennu/commit/b47c405e234349f12fd2bc2021e453a4dd5df34d) ([PR 92](https://github.com/sandialabs/sceptre-bennu/pull/92))
+
+- _(field-device)_ keep a point's configured type when a provider publishes another type [_(9108574)_](https://github.com/sandialabs/sceptre-bennu/commit/9108574a4a6a5a9a5f0879977f3ec91965176571) ([PR 92](https://github.com/sandialabs/sceptre-bennu/pull/92))
+
+- _(iec104)_ decode periodic binary ASDUs in the client [_(7ca108d)_](https://github.com/sandialabs/sceptre-bennu/commit/7ca108d16c08665d64e62870f14707048b413ef1) ([PR 93](https://github.com/sandialabs/sceptre-bennu/pull/93))
+
+- _(iec104)_ stop truncating the 24-bit IOA to 16 bits [_(0a8f51d)_](https://github.com/sandialabs/sceptre-bennu/commit/0a8f51daf4270831c384a52188f715ee125d5d71) ([PR 93](https://github.com/sandialabs/sceptre-bennu/pull/93))
+
+- _(dnp3)_ apply AnalogOutput Int16/Int32/Double64 commands like Float32 [_(1728d65)_](https://github.com/sandialabs/sceptre-bennu/commit/1728d65872b869764b672037d6c787f2310cd7a3) ([PR 93](https://github.com/sandialabs/sceptre-bennu/pull/93))
+
+- _(modbus)_ scale holding and input registers independently [_(bb2da2b)_](https://github.com/sandialabs/sceptre-bennu/commit/bb2da2b1d0da14d81d8f4c59d7e5eb0cc225d9b2) ([PR 91](https://github.com/sandialabs/sceptre-bennu/pull/91))
+
+- _(modbus)_ reject FC15/FC16 requests shorter than their byte count [_(3a19525)_](https://github.com/sandialabs/sceptre-bennu/commit/3a1952541595777dccd670a2857958f50c932876) ([PR 91](https://github.com/sandialabs/sceptre-bennu/pull/91))
+
+- _(field-device)_ hold an ACKed write until the stream confirms it [_(b54a9ba)_](https://github.com/sandialabs/sceptre-bennu/commit/b54a9ba6ee900fc8346e5fa7191a24e153425b95) ([PR 90](https://github.com/sandialabs/sceptre-bennu/pull/90))
+
+- _(pybennu)_ serve PyPower branch flows and currents [_(8d5e267)_](https://github.com/sandialabs/sceptre-bennu/commit/8d5e267c327176f1c14be9fe459c784620f516d7) ([PR 98](https://github.com/sandialabs/sceptre-bennu/pull/98))
+
+### ⚙️ Miscellaneous Tasks
+
+- build Ubuntu 26.04 debs in CI and attach them to releases [_(91e1306)_](https://github.com/sandialabs/sceptre-bennu/commit/91e13068a3c385cd49ff51e6e0a85d1fcf2c27e2) ([PR 97](https://github.com/sandialabs/sceptre-bennu/pull/97))
+
 # [2026.12.03](https://github.com/sandialabs/sceptre-bennu/compare/v2026.11.03...v2026.12.03) - 2026-12-03
 
 ### ❌ Breaking
